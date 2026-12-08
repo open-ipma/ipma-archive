@@ -1,0 +1,70 @@
+:root {
+  --bg: #ffffff; --bg-alt: #f4f7fa; --fg: #1d2329; --muted: #5b6672;
+  --line: #dde3ea; --accent: #0f8a6c; --code-bg: #eef2f6; --hover: #e8f5f0;
+  --mono: ui-monospace, "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12161a; --bg-alt: #181d22; --fg: #e4e8ec; --muted: #9aa5b1;
+    --line: #2a323a; --accent: #3cc49c; --code-bg: #1e252c; --hover: #1a2a25;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+}
+.wrap { max-width: 64rem; margin: 0 auto; padding: 0 1.25rem; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code, pre { font-family: var(--mono); font-size: 0.9em; }
+code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 0.8rem 1rem; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: 1em; }
+
+/* header */
+.top { position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); }
+.bar { display: flex; align-items: center; justify-content: space-between; height: 3.25rem; gap: 1rem; }
+.brand { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; color: var(--fg); }
+.brand:hover { text-decoration: none; }
+.top nav { display: flex; gap: 1.2rem; font-size: 0.95rem; }
+.top nav a { color: var(--muted); }
+.top nav a:hover { color: var(--fg); text-decoration: none; }
+
+main.wrap { padding-top: 1.75rem; padding-bottom: 3rem; }
+
+/* path: plain <h1>/a/b/</h1> without JS, breadcrumbs with it */
+#listing h1 { font-family: var(--mono); font-size: 1.15rem; font-weight: 600; margin: 0 0 1rem; word-break: break-all; }
+#listing h1 a { color: var(--accent); }
+#listing h1 .sep { color: var(--muted); margin: 0 0.15em; }
+#listing h1 .count { font: 400 0.85rem system-ui, sans-serif; color: var(--muted); margin-left: 0.6rem; }
+
+/* the fancyindex table */
+#list { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+#list th, #list td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); }
+#list th { width: auto !important; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+#list th a { color: var(--muted); }
+#list th a.on { color: var(--fg); }
+#list td.link { font-family: var(--mono); word-break: break-all; }
+#list td.link a { color: var(--fg); }
+#list td.link a:hover { color: var(--accent); }
+#list td.size, #list td.date { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+#list th:nth-child(2), #list td.size { text-align: right; }
+#list tbody tr:hover { background: var(--hover); }
+#list .desc { display: block; font-family: system-ui, sans-serif; font-size: 0.85rem; color: var(--muted); word-break: normal; }
+#list td.link a::before {
+  content: ""; display: inline-block; width: 1em; height: 1em; margin-right: 0.55em; vertical-align: -0.15em;
+  background: var(--muted); mask: var(--icon) no-repeat center / contain; -webkit-mask: var(--icon) no-repeat center / contain;
+}
+#list td.link a { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 1h5l4 4v10H4z' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+#list td.link a[href$="/"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 3h5l1.5 2H15v9H1z'/%3E%3C/svg%3E"); }
+#list td.link a[href$="/"]::before { background: var(--accent); }
+#list tr.parent { display: none; }
+
+footer { border-top: 1px solid var(--line); padding: 1.5rem 0 2.5rem; color: var(--muted); font-size: 0.9rem; }
+
+@media (max-width: 40rem) {
+  .top nav a:not(:last-child) { display: none; }
+  #list th:nth-child(3), #list td.date { display: none; }
+}

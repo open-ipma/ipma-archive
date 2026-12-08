@@ -53,6 +53,20 @@ sudo systemctl enable --now ipma-archive-fetch@{forecasts,observations,warnings}
 
 To upgrade, run the same `pip install` with a newer commit.
 
+### Web listing
+
+`contrib/nginx/ipma-archive.conf` serves the archive read-only, with directory
+listings (it needs nginx's fancyindex module). The live `state.sqlite3` and the
+lock files are not served. The listing theme goes inside the data directory,
+owned by root:
+
+```sh
+sudo install -d /srv/ipma-archive/.index/theme
+sudo install -m 644 contrib/nginx/theme/* /srv/ipma-archive/.index/theme/
+sudo install -m 644 contrib/nginx/ipma-archive.conf /etc/nginx/conf.d/
+sudo nginx -t && sudo systemctl reload nginx
+```
+
 ### Alerts
 
 A failed fetch loses data for good, so failures are pushed to
