@@ -1,0 +1,50 @@
+#!/bin/sh
+# Push a notification to ntfy about a failed ipma-archive unit (OnFailure= handler).
+# Usage: ipma-archive-notify UNIT | --test
+# Config: NTFY_URL, from /etc/ipma-archive/ntfy.env via ipma-archive-notify@.service.
+set -u
+: "${NTFY_URL:?NTFY_URL is not set}"
+
+push() {  # title priority tags body
+    curl -fsS --max-time 30 --retry 3 \
+        -H "Title: $1" -H "Priority: $2" -H "Tags: $3" \
+        -d "$4" "$NTFY_URL" >/dev/null
+}
+
+if [ "$1" = --test ]; then
+    push "ipma-archive: test notification" low test_tube "Alerts for ipma-archive on $(hostname) work."
+    exit
+fi
+
+unit=$1
+status=$(systemctl show -P ExecMainStatus "$unit")
+case $unit in
+    ipma-archive-status.service)
+        kind=problems
+        title="ipma-archive: archive needs attention"
+        priority=high
+        tags=warning
+        lines=$(journalctl -u "$unit" -n 500 -o cat --no-pager --since -2h | grep '^PROBLEM ' | sed 's/^PROBLEM //')
+        count=$(printf '%s\n' "$lines" | grep -c .)
+        body=$(printf '%s\n' "$lines" | tail -8)
+        [ "$count" -gt 8 ] && body="$count problems, the last 8:
+$body"
+        ;;
+    *)
+        kind=failed
+        title="ipma-archive: $unit failed (status $status)"
+        priority=default
+        tags=x
+        body=$(journalctl -u "$unit" -n 200 -o cat --no-pager | grep -E "ERROR|Error|error|Traceback" | tail -8)
+        ;;
+esac
+[ -n "$body" ] || body=$(journalctl -u "$unit" -n 8 -o cat --no-pager)
+
+# At most one notification per unit and kind every 6 hours.
+stamp=/var/lib/ipma-archive-notify/$unit.$kind
+mkdir -p /var/lib/ipma-archive-notify
+if [ -e "$stamp" ] && [ $(( $(date +%s) - $(stat -c %Y "$stamp") )) -lt 21600 ]; then
+    echo "already notified about $unit ($kind) in the last 6 hours"
+    exit 0
+fi
+push "$title" "$priority" "$tags" "$body" && touch "$stamp"

@@ -1,0 +1,7 @@
+[Unit]
+Description=ipma-archive: notify that %i failed
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/ipma-archive/ntfy.env
+ExecStart=/usr/local/bin/ipma-archive-notify %i

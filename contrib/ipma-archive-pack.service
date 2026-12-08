@@ -1,6 +1,7 @@
 [Unit]
 Description=ipma-archive: pack finished days into .tar.zst
 Documentation=https://github.com/open-ipma/ipma-archive
+OnFailure=ipma-archive-notify@%n.service
 
 [Service]
 Type=oneshot

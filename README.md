@@ -47,11 +47,38 @@ sudo useradd --system --home-dir /srv/ipma-archive --shell /usr/sbin/nologin ipm
 sudo install -d -o ipma-archive -g ipma-archive /srv/ipma-archive
 sudo python3 -m venv /opt/ipma-archive
 sudo /opt/ipma-archive/bin/pip install https://github.com/open-ipma/ipma-archive/archive/<commit>.tar.gz
-sudo cp contrib/* /etc/systemd/system/ && sudo systemctl daemon-reload
+sudo cp contrib/*.service contrib/*.timer /etc/systemd/system/ && sudo systemctl daemon-reload
 sudo systemctl enable --now ipma-archive-fetch@{forecasts,observations,warnings}.timer ipma-archive-pack.timer
 ```
 
 To upgrade, run the same `pip install` with a newer commit.
+
+### Alerts
+
+A failed fetch loses data for good, so failures are pushed to
+[ntfy](https://ntfy.sh):
+
+- **Units:** every unit has `OnFailure=ipma-archive-notify@%n.service`, which
+  runs `contrib/ipma-archive-notify`. A fetch fails when more than
+  `--max-failures` sources still fail after the retry, or when the previous
+  fetch of its group is still running.
+- **Status check:** `ipma-archive-status.timer` runs `status` hourly at :55.
+  When it reports problems, the alert lists the `PROBLEM` lines, at high
+  priority.
+- **Throttling:** at most one alert per unit and kind every 6 hours, tracked in
+  `/var/lib/ipma-archive-notify`.
+
+```sh
+sudo install -m 755 contrib/ipma-archive-notify /usr/local/bin/
+sudo install -d -m 700 /etc/ipma-archive
+echo 'NTFY_URL=https://ntfy.sh/<your-topic>' | sudo tee /etc/ipma-archive/ntfy.env
+sudo chmod 600 /etc/ipma-archive/ntfy.env
+sudo systemctl enable --now ipma-archive-status.timer
+sudo NTFY_URL=... /usr/local/bin/ipma-archive-notify --test
+```
+
+Don't put a comment at the end of the `NTFY_URL=` line: systemd keeps it as
+part of the value.
 
 The state is in `state.sqlite3`. To back it up while a fetch may be running,
 use `sqlite3 state.sqlite3 ".backup copy.sqlite3"` rather than copying the file.

@@ -1,6 +1,7 @@
 [Unit]
 Description=ipma-archive: fetch IPMA %i
 Documentation=https://github.com/open-ipma/ipma-archive
+OnFailure=ipma-archive-notify@%n.service
 Wants=network-online.target
 After=network-online.target
 

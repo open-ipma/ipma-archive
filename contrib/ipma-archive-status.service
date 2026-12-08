@@ -1,0 +1,15 @@
+[Unit]
+Description=ipma-archive: check that every source is being archived
+Documentation=https://github.com/open-ipma/ipma-archive
+OnFailure=ipma-archive-notify@%n.service
+
+[Service]
+Type=oneshot
+User=ipma-archive
+Group=ipma-archive
+ExecStart=/opt/ipma-archive/bin/ipma-archive --root /srv/ipma-archive status
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/srv/ipma-archive
