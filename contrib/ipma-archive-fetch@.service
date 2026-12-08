@@ -1,0 +1,10 @@
+[Unit]
+Description=Archive IPMA %i (one fetch run)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=ipma-archive
+ExecStart=/opt/ipma-archive/.venv/bin/ipma-archive --root /srv/ipma-archive fetch %i
+TimeoutStartSec=45min

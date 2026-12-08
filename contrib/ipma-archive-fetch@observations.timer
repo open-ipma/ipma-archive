@@ -1,0 +1,10 @@
+[Unit]
+Description=Archive IPMA observations hourly (refreshed at about :35)
+
+[Timer]
+OnCalendar=*-*-* *:47:00
+RandomizedDelaySec=60
+Persistent=true
+
+[Install]
+WantedBy=timers.target

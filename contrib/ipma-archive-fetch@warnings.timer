@@ -1,0 +1,10 @@
+[Unit]
+Description=Archive IPMA warnings every 15 minutes
+
+[Timer]
+OnCalendar=*-*-* *:03/15:00
+RandomizedDelaySec=30
+Persistent=true
+
+[Install]
+WantedBy=timers.target

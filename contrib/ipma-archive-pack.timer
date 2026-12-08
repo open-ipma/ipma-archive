@@ -1,0 +1,9 @@
+[Unit]
+Description=Pack the IPMA forecast archive daily
+
+[Timer]
+OnCalendar=*-*-* 00:41:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

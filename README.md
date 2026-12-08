@@ -1,0 +1,70 @@
+# ipma-archive
+
+Preserves what IPMA's API publishes. The API only ever serves the current
+version, so whatever isn't fetched is lost. Each run fetches every source in a
+group once and keeps each **distinct** response, byte for byte.
+
+| Group | Sources | Changes | Fetch |
+|---|---|---|---|
+| `forecasts` | `public-data/forecast/aggregate/{id}.json` for all locations in `locations.json` (423); open-data `hp-daily-forecast-day{0,1,2}.json`, `distrits-islands.json` | ~twice a day, at different times per location | hourly |
+| `observations` | open-data `observations.json` (rolling 24 h, ~1 MB), `stations.json` | hourly, at about :35 | hourly |
+| `warnings` | open-data and public-data `warnings_www.json` | any time | every 15 min |
+
+## Usage
+
+```sh
+uv sync
+ipma-archive --root /srv/ipma-archive fetch forecasts      # or: observations, warnings; none = all
+ipma-archive --root /srv/ipma-archive pack                 # daily, after midnight UTC
+ipma-archive --root /srv/ipma-archive status               # exit 1 on problems
+```
+
+`fetch` requests one source at a time (`--delay`, default 0.5 s), because IPMA's
+server drops parallel bursts. A forecasts run takes about 4 minutes, and the
+other groups take a few seconds. Sources that fail are tried again once after
+`--retry-pause` seconds. The run exits 1 if more than `--max-failures` sources
+still fail. If `locations.json` can't be fetched, the run falls back to the
+locations already in the archive.
+
+Different groups can fetch at the same time. A second fetch of a group that is
+already running exits 2. `pack` waits until no fetch is running.
+
+`status` prints one line per group and a `PROBLEM` line for each of these:
+
+- a source not checked recently: 3 h for forecasts and observations, 1 h for warnings
+- a location whose latest forecast was issued more than 36 h ago
+- observations whose newest hour is more than 4 h old
+
+`contrib/` has systemd units: `ipma-archive-fetch@<group>.timer` and
+`ipma-archive-pack.timer`.
+
+## Layout
+
+```
+state.db                                   latest version of each source + log of every fetch
+raw/YYYY-MM-DD/manifest.jsonl              one line per saved response: key, url, fetched_at,
+                                           sha256, fingerprint, issued, size, selected headers
+raw/YYYY-MM-DD/<key>/HHMMSSZ-<sha8>.json   the body, as served
+archive/YYYY/YYYY-MM-DD.tar.zst            packed days (same tree, relative to raw/)
+```
+
+Keys look like `public-data/aggregate/1110600`, `open-data/observations` and
+`public-data/warnings`. Days are in UTC and refer to the time of the fetch.
+`issued` is the issue or data time the body carries: the latest `dataUpdate`
+for forecasts, the newest hour for observations, and the latest `reportDate`
+for public-data warnings.
+
+## What counts as new
+
+IPMA rewrites its files on the server more often than their content changes,
+and each rewrite gets a new `ETag` and `Last-Modified`. Conditional requests
+are still sent, but a body is saved only when its **fingerprint** differs from
+the last saved one for that source:
+
+- For most sources, the fingerprint is the SHA-256 of the body.
+- The public-data warnings file restamps its top-level `dataAtualiza` on every
+  rewrite. Its fingerprint hashes the JSON without that field. The saved body
+  still has it.
+
+`pack` packs only days before today (UTC). Before deleting a day's directory,
+it reads the new archive back and compares every file's hash with the original.

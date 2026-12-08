@@ -1,0 +1,25 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments and tool caches
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Archive data, if a root is created inside the checkout
+/data/
+*.db
+*.db-wal
+*.db-shm
+*.zst
+.lock*
+
+# Lock and version files (as in archpkgdb-fetcher)
+uv.lock
+.python-version
