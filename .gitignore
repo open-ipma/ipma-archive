@@ -14,9 +14,9 @@ wheels/
 
 # Archive data, if a root is created inside the checkout
 /data/
-*.db
-*.db-wal
-*.db-shm
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
 *.zst
 .lock*
 

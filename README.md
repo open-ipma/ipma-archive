@@ -35,13 +35,31 @@ already running exits 2. `pack` waits until no fetch is running.
 - a location whose latest forecast was issued more than 36 h ago
 - observations whose newest hour is more than 4 h old
 
-`contrib/` has systemd units: `ipma-archive-fetch@<group>.timer` and
-`ipma-archive-pack.timer`.
+## Deploying
+
+`contrib/` has systemd units: one `ipma-archive-fetch@.service` shared by the
+groups, a `ipma-archive-fetch@<group>.timer` for each group, and
+`ipma-archive-pack.timer`. They expect a system user `ipma-archive`, a venv at
+`/opt/ipma-archive` and data in `/srv/ipma-archive`:
+
+```sh
+sudo useradd --system --home-dir /srv/ipma-archive --shell /usr/sbin/nologin ipma-archive
+sudo install -d -o ipma-archive -g ipma-archive /srv/ipma-archive
+sudo python3 -m venv /opt/ipma-archive
+sudo /opt/ipma-archive/bin/pip install https://github.com/open-ipma/ipma-archive/archive/<commit>.tar.gz
+sudo cp contrib/* /etc/systemd/system/ && sudo systemctl daemon-reload
+sudo systemctl enable --now ipma-archive-fetch@{forecasts,observations,warnings}.timer ipma-archive-pack.timer
+```
+
+To upgrade, run the same `pip install` with a newer commit.
+
+The state is in `state.sqlite3`. To back it up while a fetch may be running,
+use `sqlite3 state.sqlite3 ".backup copy.sqlite3"` rather than copying the file.
 
 ## Layout
 
 ```
-state.db                                   latest version of each source + log of every fetch
+state.sqlite3                              latest version of each source + log of every fetch
 raw/YYYY-MM-DD/manifest.jsonl              one line per saved response: key, url, fetched_at,
                                            sha256, fingerprint, issued, size, selected headers
 raw/YYYY-MM-DD/<key>/HHMMSSZ-<sha8>.json   the body, as served

@@ -1,6 +1,6 @@
 """On-disk layout.
 
-    <root>/state.db                   latest response per source + fetch log
+    <root>/state.sqlite3              latest response per source + fetch log
     <root>/raw/YYYY-MM-DD/            responses first seen that day (UTC)
         manifest.jsonl                one line per saved response
         <key>/HHMMSSZ-<sha8>.json     the body, byte for byte as served
@@ -72,7 +72,7 @@ class Store:
         self.raw = root / "raw"
         self.archive = root / "archive"
         root.mkdir(parents=True, exist_ok=True)
-        self.db = sqlite3.connect(root / "state.db", timeout=60)
+        self.db = sqlite3.connect(root / "state.sqlite3", timeout=60)
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript(SCHEMA)
 
